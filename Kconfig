@@ -267,6 +267,19 @@ menu "MCUboot"
                     SDK keys are of 2k length so only support this setup.
         endif
 
+        config BOOT_PUBKEY_FILE
+            string "Public key C file used for image signature verification"
+            default "\"sign-rsa2048-pub.c\"" if BOOT_SIGNATURE_TYPE_RSA
+            default "\"sign-ecdsa-p256-pub.c\"" if BOOT_SIGNATURE_TYPE_ECDSA_P256
+            help
+                Path to a C source file that defines the public key used by MCUboot
+                to verify image signatures. The file must define the key data array
+                and its length using the same variable names as the default SDK keys
+                (rsa_pub_key / rsa_pub_key_len for RSA, ecdsa_pub_key /
+                ecdsa_pub_key_len for ECDSA P256). Custom keys can be generated with
+                imgtool.py: "imgtool getpub -k <private.pem>".
+                The default value points to the built-in SDK demonstration key.
+
 
         config BOOT_BOOTSTRAP
             bool "Bootstrap primary image from secondary image"

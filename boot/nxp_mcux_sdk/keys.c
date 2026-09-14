@@ -28,10 +28,24 @@
  */
 #include <mcuboot_config.h>
 
+/*
+ * Include the public key C file. CONFIG_BOOT_PUBKEY_FILE is a Kconfig string
+ * that defaults to the built-in SDK demonstration key for the selected
+ * signature algorithm. Set it to a custom path in Kconfig to use a
+ * project-specific key generated with: imgtool getpub -k <private.pem>
+ */
 #if defined(MCUBOOT_SIGN_RSA)
+#if defined(CONFIG_BOOT_PUBKEY_FILE)
+#include CONFIG_BOOT_PUBKEY_FILE
+#else
 #include "sign-rsa2048-pub.c"
+#endif
 #elif defined(MCUBOOT_SIGN_EC256)
+#if defined(CONFIG_BOOT_PUBKEY_FILE)
+#include CONFIG_BOOT_PUBKEY_FILE
+#else
 #include "sign-ecdsa-p256-pub.c"
+#endif
 #else
 #error "No public key available for given signing algorithm."
 #endif
