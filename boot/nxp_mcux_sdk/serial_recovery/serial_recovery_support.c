@@ -20,7 +20,7 @@
 #include "clock_config.h"
 #include "fsl_clock.h"
 
-#if defined(RW612_SERIES) || defined(MIMXRT595S_cm33_SERIES) ||                \
+#if defined(RW612_SERIES) || defined(RW610_SERIES) || defined(MIMXRT595S_cm33_SERIES) ||                \
     defined(MIMXRT685S_cm33_SERIES) || defined(LPC55S69_cm33_core0_SERIES)
 #include "fsl_usart.h"
 #else
@@ -35,7 +35,7 @@
 
 #define BASE64_SIZE_T_MAX	((size_t) -1) /* SIZE_T_MAX is not standard */
 
-#if defined(RW612_SERIES) || defined(MIMXRT595S_cm33_SERIES) ||                \
+#if defined(RW612_SERIES) || defined(RW610_SERIES) || defined(MIMXRT595S_cm33_SERIES) ||                \
     defined(MIMXRT685S_cm33_SERIES) || defined(LPC55S69_cm33_core0_SERIES)
 #define SERIAL_TYPE               USART_Type
 #define SERIAL_GET_RXFIFO_CNT     USART_GetRxFifoCount
@@ -307,3 +307,4 @@ void serial_recovery_write(const char *ptr, int cnt)
 {
     SERIAL_WRITE(serial_recovery_usart, (uint8_t *)ptr, cnt);
 }
+

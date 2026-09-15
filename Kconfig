@@ -54,6 +54,7 @@ menu "MCUboot"
         depends on MCUX_HW_DEVICE_MIMXRT1062 || MCUX_HW_DEVICE_MIMXRT1064 || \
                    MCUX_HW_DEVICE_MIMXRT1042 || MCUX_HW_DEVICE_MIMXRT1021 || \
                    MCUX_HW_DEVICE_MIMXRT1052 || MCUX_HW_DEVICE_RW612      || \
+                   MCUX_HW_DEVICE_RW610      || \
                    MCUX_HW_DEVICE_MIMXRT1166 || MCUX_HW_DEVICE_MIMXRT1176 || \
                    MCUX_HW_DEVICE_MIMXRT1152 || \
                    MCUX_HW_DEVICE_MCXN947    || MCUX_HW_DEVICE_MCXN547    || \
@@ -199,7 +200,7 @@ menu "MCUboot"
                            MCUX_HW_DEVICE_MIMXRT1166 || MCUX_HW_DEVICE_MIMXRT1176 || \
                            MCUX_HW_DEVICE_MIMXRT595S || MCUX_HW_DEVICE_MIMXRT685S || \
                            MCUX_HW_DEVICE_MCXN947 || MCUX_HW_DEVICE_MCXN547 || \
-                           MCUX_HW_DEVICE_RW612
+                           MCUX_HW_DEVICE_RW612 || MCUX_HW_DEVICE_RW610
                 help
                     If hardware supports flash remapping it is possible
                     to use it together with MCUboot's DIRECT_XIP configuration
@@ -220,7 +221,7 @@ menu "MCUboot"
 
             config BOOT_MODE_ENCRYPTED_XIP_REMAP
                 bool "Encrypted XIP: Flash remap"
-                depends on MCUX_HW_DEVICE_RW612
+                depends on MCUX_HW_DEVICE_RW612 || MCUX_HW_DEVICE_RW610
                 help
                     (Experimental) Enable an upgrade mode utilizing encrypted XIP and flash remap.
                     NOTE: Currently, this mode can be evaluated only with ota_mcuboot_basic_iped_remap demo
