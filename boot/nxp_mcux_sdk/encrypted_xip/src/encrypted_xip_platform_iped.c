@@ -491,8 +491,9 @@ status_t platform_enc_xip_config_region(const struct flash_area *fa_meta, const 
     /* Reserve a sector for the slot trailer */
     uint32_t region_sz = encrypted_xip_region_getImageMaxSz(fa_slot->fa_size - MFLASH_SECTOR_SIZE);
     const uint32_t iped_region_end = iped_region_start + region_sz;
-    /* 0 -> reserved for mcuboot, 1 -> slot 0, 2 -> slot 1 */
-    const uint32_t iped_context_offset = 1 + slot;
+    /* context 0 reserved for mcuboot */
+    /* hardcoded context 13 -> slot 0, context 14 -> slot 1, ToDo maybe export into Kconfig someday */
+    const uint32_t iped_context_offset = 13 + slot;
     
     memset(&iped_cfg_ctx, 0x0, sizeof(iped_cfg_ctx_t));
     
