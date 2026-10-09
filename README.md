@@ -10,12 +10,12 @@ MCUboot in MCUXpresso SDK is a fork of the original project that aims to integra
  - use of NXP's SB3 file
 
 ## Documentation
-- Overall details of MCUXpresso SDK can be reviewed here: [MCUXpresso SDK Online Documentation](https://mcuxpresso.nxp.com/mcuxsdk/latest/html/introduction/README.html)  
-- MCUXpresso SDK examples based on MCUboot are described here: [MCUXpresso SDK OTA Examples](https://mcuxpresso.nxp.com/mcuxsdk/latest/html/examples/ota_examples/mcuboot_opensource/readme.html)  
+- Overall details of MCUXpresso SDK can be reviewed here: [MCUXpresso SDK Online Documentation](https://docs.mcuxpresso.nxp.com/mcuxsdk/latest/introduction/README.html)  
+- MCUXpresso SDK examples based on MCUboot are described here: [MCUXpresso SDK OTA Examples](https://docs.mcuxpresso.nxp.com/mcuxsdk/latest/examples/ota_examples/mcuboot_opensource/readme.html)  
 - Visit [MCUboot - Documentation](https://docs.mcuboot.com/) to review details on the original contents in this sub-repo
 
 ## Setup
-Instructions on how to install the MCUXpresso SDK provided from GitHub via west manifest [Getting Started with SDK - Detailed Installation Instructions](https://mcuxpresso.nxp.com/mcuxsdk/latest/html/gsd/installation.html#installation)
+Instructions on how to install the MCUXpresso SDK provided from GitHub via west manifest [Getting Started with SDK - Detailed Installation Instructions](https://docs.mcuxpresso.nxp.com/mcuxsdk/latest/gsd/installation.html#installation)
 
 ## Contribution
 Contributions are not currently accepted.
