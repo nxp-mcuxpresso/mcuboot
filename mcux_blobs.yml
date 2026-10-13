@@ -1,0 +1,16 @@
+# mcux_blobs.yml. DO NOT hand-edit sha256 values directly.
+# Bulk-regenerate a filtered slice with gen_mcux_blobs.py; for a single
+# new/changed blob use `west blobs update <file>` (see -h for both).
+# fetcher: git   revision: main
+# entries: 1
+blobs:
+  - path: middleware/mcuboot_opensource/ext/tinycrypt/tests/pseudo-random-data.bin
+    sha256: f9b0a11a6612bfc0a12ed0924ff5c5141b1f3ee3ba573249d973619283b483ed
+    type: img
+    version: 1.0
+    license-path: ../COPYING-BSD-3
+    fetcher: git
+    url: https://github.com/nxp-mcuxpresso/mcuxsdk-mcuboot-blobs
+    repo-path: ext/tinycrypt/tests/pseudo-random-data.bin
+    revision: main
+    description: mcuboot_opensource prebuilt pseudo-random-data.bin
