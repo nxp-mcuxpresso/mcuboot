@@ -286,13 +286,29 @@ menu "MCUboot"
             bool "Bootstrap primary image from secondary image"
             default y
             help
-                This option installs primary image from an image provided in
-                the secondary slot. This option is useful in situations when
-                unsignned image in primary slot was downloaded by a debugger
-                session and this running unsigned binary was used to download an
-                already signed image to the secondary slot. After reboot MCUboot
-                detects this situation as bootstraps a signed image for the primary
+                Enables bootstraping support. Bootstrapping allows an erased
+                primary slot to be initialized from a valid image in the secondary slot.
+                This option is useful in situations when unsigned image in primary slot 
+                was downloaded by a debugger session and this running unsigned binary was
+                used to download an already signed image to the secondary slot. After reboot
+                MCUboot detects this situation as bootstraps a signed image for the primary
                 slot from the one in the secondary slot.
+
+        config BOOT_IMG_HASH_DIRECTLY_ON_STORAGE
+            bool "Hash calculation functions access storage through address space"
+            default n
+            depends on !BOOT_MODE_ENCRYPTED_XIP_OVERWRITE
+            help
+                When possible to map storage device, at least for read operations,
+                to address space or RAM area, enabling this option allows hash
+                calculation functions to directly access the storage through that address
+                space or using its own DMA. This reduces flash read overhead done
+                by MCUboot.
+                Notes:
+                  - not supported when encrypted images are in use, because calculating
+                    SHA requires image to be decrypted first, which is done in RAM.
+                  - this option will not work with devices that use external storage not
+                    mapped in device memory map
 
         config MCUBOOT_MAX_IMG_SECTORS
             int "Maximum number of sectors in image"
@@ -329,11 +345,11 @@ menu "MCUboot"
         default n
         depends on MCUX_HW_DEVICE_MCXN947 || MCUX_HW_DEVICE_MCXN547 || \
                    MCUX_HW_DEVICE_MCXN947T || MCUX_HW_DEVICE_MCXN236
-        depends on !BOOT_FLASH_REMAP
+        depends on !BOOT_MODE_FLASH_REMAP
         help
             (MCXN only) By default the MCUboot is located in IFR region to utilize
             flash remapping feature, however, this flash partition layout
-            limits usage of some features (mbedTLS, encrypted XIP etc).
+            limits usage of some features (mbedTLS, encrypted XIP etc) due its size.
             Enable this to move the bootloader from IFR region to main flash.
             This configuration uses custom linker file and  doesn't support 
             image swapping offloaded to HW.

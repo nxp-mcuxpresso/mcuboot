@@ -17,6 +17,7 @@
 #include "sysflash/sysflash.h"
 #include "flash_map.h"
 #include "bootutil_priv.h"
+#include "perf_log.h"
 
 #include "fsl_debug_console.h"
 #include "mflash_drv.h"
@@ -153,6 +154,8 @@ int sbl_boot_main(void)
 {
     int rc = -1;
     struct boot_rsp rsp;
+    
+    perf_log_init();
 
 #ifdef CONFIG_BOOT_USE_PSA_CRYPTO
     psa_status_t psa_status;
@@ -160,7 +163,9 @@ int sbl_boot_main(void)
      * entropy source on devices with DCP module */
     for(int i = 0; i < 10; i++)
     {
+        PERF_LOG_START(psa_crypto_init);
         psa_status = psa_crypto_init();
+        PERF_LOG_END(psa_crypto_init);
         if(psa_status == PSA_SUCCESS)
         {
             break;
@@ -225,7 +230,9 @@ int sbl_boot_main(void)
     
 #endif
     
+    PERF_LOG_START(boot_go);
     rc = boot_go(&rsp);
+    PERF_LOG_END(boot_go);
     if (rc != 0)
     {
         BOOT_LOG_ERR("Unable to find bootable image");
@@ -249,6 +256,7 @@ int sbl_boot_main(void)
     BOOT_LOG_INF("Bootloader chainload address offset: 0x%x", rsp.br_image_off);
     BOOT_LOG_INF("Reset_Handler address offset: 0x%x", rsp.br_image_off + rsp.br_hdr->ih_hdr_size);
     BOOT_LOG_INF("Jumping to the image\r\n\r\n");
+    PERF_LOG_REPORT();
     do_boot(&rsp);
 
     BOOT_LOG_ERR("Never should get here");

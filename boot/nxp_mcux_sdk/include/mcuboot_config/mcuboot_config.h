@@ -118,6 +118,11 @@
 #error "Only one crypto backend can be enabled"
 #endif
 
+/* Hash flash content directly - significant boot time boost */
+#ifdef CONFIG_BOOT_HASH_STORAGE_DIRECTLY
+#define MCUBOOT_HASH_STORAGE_DIRECTLY
+#endif
+
 /*
  * Signature types
  *

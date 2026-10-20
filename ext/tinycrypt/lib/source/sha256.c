@@ -30,9 +30,16 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  */
 
+/*
+ * Modified by NXP Seminductor, 2026
+ * Changes: Removed sanity check for data pointer in tc_sha256_update() if
+ *          hash direct feature is enabled
+ */
+
 #include <tinycrypt/sha256.h>
 #include <tinycrypt/constants.h>
 #include <tinycrypt/utils.h>
+#include "mcuboot_config.h"
 
 static void compress(unsigned int *iv, const uint8_t *data);
 
@@ -65,8 +72,13 @@ int tc_sha256_init(TCSha256State_t s)
 int tc_sha256_update(TCSha256State_t s, const uint8_t *data, size_t datalen)
 {
 	/* input sanity check: */
-	if (s == (TCSha256State_t) 0 ||
-	    data == (void *) 0) {
+	if (s == (TCSha256State_t) 0 
+#if !defined(MCUBOOT_HASH_STORAGE_DIRECTLY)
+        /* NXP customization: on MCXN an image may starts at 0x0 offset */
+            || data == (void *) 0 
+#endif
+           )
+        {
 		return TC_CRYPTO_FAIL;
 	} else if (datalen == 0) {
 		return TC_CRYPTO_SUCCESS;
