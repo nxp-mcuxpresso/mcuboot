@@ -418,3 +418,15 @@ if (CONFIG_MCUX_COMPONENT_middleware.mcuboot.stack_heap_default_tinycrypt)
     )
 
 endif ()
+
+# Flash partition layout selector - MCXN9
+# The OTA linker scripts handle both the default layout (bootloader located in
+# the IFR region) and the custom one (bootloader located in the main flash).
+# The custom layout is selected by this linker symbol, so only one set of
+# linker scripts is needed for both configurations.
+if (CONFIG_MCXN_CUSTOM_CFG_MAIN_FLASH_ONLY)
+    mcux_add_linker_symbol(
+        SYMBOLS "__mcuboot_main_flash_only__=1"
+    )
+endif ()
+

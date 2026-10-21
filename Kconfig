@@ -58,7 +58,7 @@ menu "MCUboot"
                    MCUX_HW_DEVICE_MIMXRT1166 || MCUX_HW_DEVICE_MIMXRT1176 || \
                    MCUX_HW_DEVICE_MIMXRT1152 || \
                    MCUX_HW_DEVICE_MCXN947    || MCUX_HW_DEVICE_MCXN547    || \
-                   MCUX_HW_DEVICE_MCXN947T
+                   MCUX_HW_DEVICE_MCXN947T   || MCUX_HW_DEVICE_MCXN236
         help
             Enables code that implements support for running from
             an encrypted mcuboot image. It utilize modified overwrite only mode
@@ -200,6 +200,7 @@ menu "MCUboot"
                            MCUX_HW_DEVICE_MIMXRT1166 || MCUX_HW_DEVICE_MIMXRT1176 || \
                            MCUX_HW_DEVICE_MIMXRT595S || MCUX_HW_DEVICE_MIMXRT685S || \
                            MCUX_HW_DEVICE_MCXN947 || MCUX_HW_DEVICE_MCXN547 || \
+                           MCUX_HW_DEVICE_MCXN236 || \
                            MCUX_HW_DEVICE_RW612 || MCUX_HW_DEVICE_RW610
                 help
                     If hardware supports flash remapping it is possible
@@ -326,10 +327,11 @@ menu "MCUboot"
     config MCUX_COMPONENT_middleware.mcuboot.mcxn_custom_cfg.main_flash_only
         bool "(MCXN only) MCUboot is located in main flash"
         default n
-        depends on MCUX_HW_DEVICE_MCXN947 || MCUX_HW_DEVICE_MCXN547 || MCUX_HW_DEVICE_MCXN947T
+        depends on MCUX_HW_DEVICE_MCXN947 || MCUX_HW_DEVICE_MCXN547 || \
+                   MCUX_HW_DEVICE_MCXN947T || MCUX_HW_DEVICE_MCXN236
         depends on !BOOT_FLASH_REMAP
         help
-            (MCXN9 only) By default the MCUboot is located in IFR region to utilize
+            (MCXN only) By default the MCUboot is located in IFR region to utilize
             flash remapping feature, however, this flash partition layout
             limits usage of some features (mbedTLS, encrypted XIP etc).
             Enable this to move the bootloader from IFR region to main flash.
