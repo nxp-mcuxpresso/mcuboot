@@ -138,6 +138,13 @@
  * multiple images. */
 #define MCUBOOT_IMAGE_NUMBER 1
 
+/* Uncomment and set to override the size of the buffer used to read the
+ * image in chunks while its hash is computed (default 256).  Raising it
+ * reduces the number of flash reads over an image, which matters on flash
+ * that is not memory mapped; lowering it saves RAM.  The buffer is
+ * statically allocated. */
+/* #define MCUBOOT_BOOT_TMPBUF_SZ 256 */
+
 /*
  * Logging
  */
@@ -194,5 +201,12 @@
 #define MCUBOOT_CPU_IDLE() \
     do {                   \
     } while (0)
+
+/*
+ * MCUboot has status hooks which call a function when the status changes, see the
+ * boot/bootutil/include/bootutil/mcuboot_status.h file for details. This can be used
+ * e.g. to change the status of an LED or for other purposes.
+ */
+/* #define MCUBOOT_ACTION_HOOKS */
 
 #endif /* __MCUBOOT_CONFIG_H__ */

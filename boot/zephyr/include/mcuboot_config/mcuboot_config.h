@@ -296,12 +296,20 @@
 #define MCUBOOT_BOOT_MGMT_ECHO
 #endif
 
+#ifdef CONFIG_BOOT_MGMT_MCUMGR_PARAMS
+#define MCUBOOT_BOOT_MGMT_MCUMGR_PARAMS
+#endif
+
 #ifdef CONFIG_BOOT_IMAGE_ACCESS_HOOKS
 #define MCUBOOT_IMAGE_ACCESS_HOOKS
 #endif
 
 #ifdef CONFIG_BOOT_GO_HOOKS
 #define MCUBOOT_BOOT_GO_HOOKS
+#endif
+
+#ifdef CONFIG_BOOT_IMAGE_JUMP_HOOKS
+#define MCUBOOT_BOOT_IMAGE_JUMP_HOOKS
 #endif
 
 #ifdef CONFIG_BOOT_FLASH_AREA_HOOKS
@@ -332,7 +340,17 @@
 #define MCUBOOT_SERIAL_DIRECT_IMAGE_UPLOAD
 #endif
 
-#ifdef CONFIG_BOOT_SERIAL_WAIT_FOR_DFU
+#if defined(CONFIG_BOOT_SERIAL_INACTIVITY_TIMEOUT) && \
+    CONFIG_BOOT_SERIAL_INACTIVITY_TIMEOUT > 0
+#define MCUBOOT_SERIAL_INACTIVITY_TIMEOUT \
+        CONFIG_BOOT_SERIAL_INACTIVITY_TIMEOUT
+#endif
+
+/* Enables the elapsed-time accounting in boot_serial.c that both the
+ * every-boot wait and the inactivity timeout depend on.
+ */
+#if defined(CONFIG_BOOT_SERIAL_WAIT_FOR_DFU) || \
+    defined(MCUBOOT_SERIAL_INACTIVITY_TIMEOUT)
 #define MCUBOOT_SERIAL_WAIT_FOR_DFU
 #endif
 
@@ -346,6 +364,16 @@
 
 #ifdef CONFIG_BOOT_SERIAL_IMG_GRP_SLOT_INFO
 #define MCUBOOT_SERIAL_IMG_GRP_SLOT_INFO
+#endif
+
+#ifdef CONFIG_BOOT_SERIAL_RAW_PROTOCOL
+#define MCUBOOT_SERIAL_RAW_PROTOCOL
+#endif
+
+#ifdef CONFIG_BOOT_SERIAL_RAW_PROTOCOL_INPUT_TIMEOUT
+#define MCUBOOT_SERIAL_RAW_PROTOCOL_INPUT_TIMEOUT
+#define MCUBOOT_SERIAL_RAW_PROTOCOL_INPUT_TIMEOUT_MS \
+        CONFIG_BOOT_SERIAL_RAW_PROTOCOL_INPUT_TIMEOUT_MS
 #endif
 
 #ifdef CONFIG_MCUBOOT_SERIAL
@@ -408,6 +436,27 @@
 #  endif
 #endif
 
+/* If set to non-0 it will use logical sectors rather than querying
+ * device for sector sizes. This slightly reduces code and RAM usage.
+ * Note that the logical sector size has to be multiple of erase
+ * sector size that is biggest for of all devices in the system.
+ */
+#if CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE != 0
+#define MCUBOOT_LOGICAL_SECTOR_SIZE		CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE
+#endif
+
+/* Enable to validate compile time logical sector setup vs the real device layout.
+ * This increases the size of bootloader, but is useful to check whether
+ * selected logical sector size can be used with provided partitions
+ * and devices they are placed on.
+ * Once layout is tested, this option should be disabled for production
+ * devices, as it is pointless to re-validate non-changing setup on
+ * every MCUboot run.
+ */
+#if defined(CONFIG_MCUBOOT_VERIFY_LOGICAL_SECTORS)
+#define MCUBOOT_VERIFY_LOGICAL_SECTORS	1
+#endif
+
 #if defined(CONFIG_BOOT_MAX_IMG_SECTORS_AUTO) && defined(MIN_SECTOR_COUNT)
 
 #define MCUBOOT_MAX_IMG_SECTORS       MIN_SECTOR_COUNT
@@ -426,6 +475,10 @@
 
 #ifdef CONFIG_BOOT_SERIAL_UNALIGNED_BUFFER_SIZE
 #define MCUBOOT_SERIAL_UNALIGNED_BUFFER_SIZE CONFIG_BOOT_SERIAL_UNALIGNED_BUFFER_SIZE
+#endif
+
+#ifdef CONFIG_MCUBOOT_ACTION_HOOKS
+#define MCUBOOT_ACTION_HOOKS
 #endif
 
 #if defined(MCUBOOT_DATA_SHARING) && defined(ZEPHYR_VER_INCLUDE)

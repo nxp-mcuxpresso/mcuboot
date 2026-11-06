@@ -179,8 +179,11 @@ boot_save_boot_status(uint8_t sw_module,
             boot_record_found = true;
 
         } else if (type == EXPECTED_HASH_TLV) {
-            /* Get the image's hash value from the manifest section. */
-            if (len > sizeof(image_hash)) {
+            /* Get the image's hash value from the manifest section. The
+             * whole buffer is copied into the boot record below, so the
+             * TLV must fill it exactly.
+             */
+            if (len != sizeof(image_hash)) {
                 return -1;
             }
             rc = flash_area_read(fap, offset, image_hash, len);
@@ -354,11 +357,10 @@ int boot_save_shared_data(const struct image_header *hdr, const struct flash_are
 #endif
 
 #if !defined(MCUBOOT_SINGLE_APPLICATION_SLOT) && defined(MCUBOOT_HW_ROLLBACK_PROT)
-    image = 0;
-    while (image < BOOT_IMAGE_NUMBER && !rc) {
+    for (image = 0; image < BOOT_IMAGE_NUMBER && !rc; image++) {
         FIH_CALL(boot_nv_security_counter_get, fih_rc, image, &security_cnt);
         if (FIH_NOT_EQ(fih_rc, FIH_SUCCESS)) {
-            /* Some platforms support only a single security counter. */
+            /* Some platforms expose only one NV counter; skip other image indices. */
             continue;
         }
 
@@ -366,10 +368,6 @@ int boot_save_shared_data(const struct image_header *hdr, const struct flash_are
                                           BLINFO_SECURITY_COUNTER_IMAGE_0 + image,
                                           sizeof(security_cnt),
                                           (void *)&security_cnt);
-        if (!rc) {
-            break;
-        }
-        ++image;
     }
 #endif /* !defined(MCUBOOT_SINGLE_APPLICATION_SLOT) && defined(MCUBOOT_HW_ROLLBACK_PROT) */
 

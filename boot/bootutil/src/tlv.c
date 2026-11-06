@@ -45,6 +45,9 @@ bootutil_tlv_iter_begin(struct image_tlv_iter *it, const struct image_header *hd
                         const struct flash_area *fap, uint16_t type, bool prot)
 {
     uint32_t off_;
+    uint32_t start_off = 0;
+    uint32_t prot_end;
+    uint32_t tlv_end;
     struct image_tlv_info info;
 
     BOOT_LOG_DBG("bootutil_tlv_iter_begin: type %d, prot == %d", type, (int)prot);
@@ -54,22 +57,31 @@ bootutil_tlv_iter_begin(struct image_tlv_iter *it, const struct image_header *hd
     }
 
 #if defined(MCUBOOT_SWAP_USING_OFFSET)
-    off_ = BOOT_TLV_OFF(hdr) + it->start_off;
-#else
-    off_ = BOOT_TLV_OFF(hdr);
+    start_off = it->start_off;
 #endif
+    if (!bootutil_image_tlv_off_valid_set(&off_, hdr, fap, start_off)) {
+        return -1;
+    }
 
     if (LOAD_IMAGE_DATA(hdr, fap, off_, &info, sizeof(info))) {
         return -1;
     }
 
     if (info.it_magic == IMAGE_TLV_PROT_INFO_MAGIC) {
+        uint32_t off2;
+        uint32_t end;
+
         if (hdr->ih_protect_tlv_size != info.it_tlv_tot) {
             return -1;
         }
 
-        if (LOAD_IMAGE_DATA(hdr, fap, off_ + info.it_tlv_tot,
-                            &info, sizeof(info))) {
+        if (!boot_u32_safe_add(&off2, off_, info.it_tlv_tot) ||
+            !boot_u32_safe_add(&end, off2, sizeof(info)) ||
+            end > flash_area_get_size(fap)) {
+            return -1;
+        }
+
+        if (LOAD_IMAGE_DATA(hdr, fap, off2, &info, sizeof(info))) {
             return -1;
         }
     } else if (hdr->ih_protect_tlv_size != 0) {
@@ -84,8 +96,16 @@ bootutil_tlv_iter_begin(struct image_tlv_iter *it, const struct image_header *hd
     it->fap = fap;
     it->type = type;
     it->prot = prot;
-    it->prot_end = off_ + it->hdr->ih_protect_tlv_size;
-    it->tlv_end = off_ + it->hdr->ih_protect_tlv_size + info.it_tlv_tot;
+
+    if (!boot_u32_safe_add(&prot_end, off_, it->hdr->ih_protect_tlv_size) ||
+        !boot_u32_safe_add(&tlv_end, prot_end, info.it_tlv_tot) ||
+        tlv_end > flash_area_get_size(fap)) {
+        return -1;
+    }
+
+    it->prot_end = prot_end;
+    it->tlv_end = tlv_end;
+
     // position on first TLV
     it->tlv_off = off_ + sizeof(info);
     return 0;
@@ -119,8 +139,53 @@ bootutil_tlv_iter_next(struct image_tlv_iter *it, uint32_t *off, uint16_t *len,
                  it->type, IMAGE_TLV_ANY, it->tlv_off, it->tlv_end);
 
     while (it->tlv_off < it->tlv_end) {
+        /*
+         * No more TLVs in the protected area. This is checked before
+         * loading or validating any entry so that a malformed TLV in
+         * the unprotected area cannot turn a protected-only search into
+         * an error instead of a clean "not found".
+         */
+        if (it->prot && it->tlv_off >= it->prot_end) {
+            BOOT_LOG_DBG("bootutil_tlv_iter_next: protected TLV %d not found", it->type);
+            return 1;
+        }
+
         if (it->hdr->ih_protect_tlv_size > 0 && it->tlv_off == it->prot_end) {
             it->tlv_off += sizeof(struct image_tlv_info);
+            /*
+             * Re-evaluate the loop condition: if the unprotected area
+             * holds no TLV entries (it_tlv_tot is just the info header)
+             * the skip lands on tlv_end and iteration is simply done,
+             * which must read as "not found" rather than a bounds error.
+             */
+            continue;
+        }
+
+        /*
+         * Validate against the end of the section actually being
+         * iterated: the protected area when iterating protected TLVs,
+         * the whole TLV area otherwise. This keeps a protected TLV
+         * whose payload spills past prot_end from being handed to a
+         * protected-only caller as if it were protected data.
+         */
+        uint32_t end = it->prot ? it->prot_end : it->tlv_end;
+
+        /*
+         * Ensure the TLV header fits before loading it, so the load
+         * cannot read past the section. tlv.it_len then comes straight
+         * from flash and is attacker-controlled in a crafted image;
+         * without the final check a bogus length advances it->tlv_off
+         * past the section end and yields an out-of-section (off, len)
+         * pair to the caller. The first clause defensively guards the
+         * unsigned subtraction in the others, so the uint32_t arithmetic
+         * can neither overflow nor wrap.
+         */
+        if (it->tlv_off > end ||
+            (uint32_t)sizeof(tlv) > end - it->tlv_off) {
+            BOOT_LOG_DBG("bootutil_tlv_iter_next: TLV header at %" PRIu32
+                         " overruns section end %" PRIu32,
+                         it->tlv_off, end);
+            return -1;
         }
 
         rc = LOAD_IMAGE_DATA(it->hdr, it->fap, it->tlv_off, &tlv, sizeof tlv);
@@ -131,10 +196,11 @@ bootutil_tlv_iter_next(struct image_tlv_iter *it, uint32_t *off, uint16_t *len,
             return -1;
         }
 
-        /* No more TLVs in the protected area */
-        if (it->prot && it->tlv_off >= it->prot_end) {
-            BOOT_LOG_DBG("bootutil_tlv_iter_next: protected TLV %d not found", it->type);
-            return 1;
+        if (tlv.it_len > end - it->tlv_off - (uint32_t)sizeof(tlv)) {
+            BOOT_LOG_DBG("bootutil_tlv_iter_next: malformed TLV at %" PRIu32
+                         " overruns section end %" PRIu32,
+                         it->tlv_off, end);
+            return -1;
         }
 
         if (it->type == IMAGE_TLV_ANY || tlv.it_type == it->type) {

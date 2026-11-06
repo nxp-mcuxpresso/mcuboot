@@ -41,10 +41,39 @@ the key file.
 
     ./scripts/imgtool.py getpub -k filename.pem
 
-will extract the public key from the given private key file, and
-output it as a C data structure.  You can replace or insert this code
-into the key file. However, when the `MCUBOOT_HW_KEY` config option is
-enabled, this last step is unnecessary and can be skipped.
+will extract the public key from the given key file, and output it as
+a C data structure.  The input may be a keypair PEM (containing both
+private and public material) or a public-key-only PEM: `getpub`
+dispatches on the key format and requires no private key material.
+This matters for production workflows where the signing private key
+is held only by a release team, and the bootloader build consumes an
+exported public-key PEM.  You can replace or insert the emitted code
+into the key file. However, when the `MCUBOOT_HW_KEY` config option
+is enabled, this last step is unnecessary and can be skipped.
+
+When embedding more than one signing-verification key in the same image
+(for example, a Zephyr build with a multi-key
+`CONFIG_BOOT_SIGNATURE_KEY_FILE` list), pass `--name-suffix` to
+distinguish the emitted symbol names:
+
+    ./scripts/imgtool.py getpub -k dev-key.pem --name-suffix _2
+
+emits `<shortname>_pub_key_2[]` and `<shortname>_pub_key_2_len` (the
+same suffix is applied by `getpubhash` for the lang-c encoding). The
+option is accepted only for the `lang-c` / `lang-rust` encodings; using
+it with `--encoding pem` or `--encoding raw` is rejected.
+
+## [Inspecting key kind](#inspecting-key-kind)
+
+For build-system use, `imgtool keyinfo` reports whether a PEM contains
+private material (`private`) or only public material (`public`):
+
+    ./scripts/imgtool.py keyinfo -k some-key.pem
+
+Pair with `--require private` or `--require public` to exit non-zero
+when the kind does not match. The Zephyr port uses this to enforce that
+every verification-only key passed via `CONFIG_BOOT_SIGNATURE_KEY_FILE`
+past the first entry is a public-only PEM.
 
 ## [Signing images](#signing-images)
 
@@ -195,3 +224,26 @@ public key is incorporated into the bootloader). When the `full` option is used
 instead, the TLV area will contain the whole public key and thus the bootloader
 can be independent from the key(s). For more information on the additional
 requirements of this option, see the [design](design.md) document.
+
+## [VID/CID Calculation](#VID/CID-Calculation)
+VID and CID are generated using UUIDv5 (SHA-1).   
+VID: Generated using the standard DNS namespace:   
+`VID = UUIDv5(NAMESPACE_DNS, VID_String)`
+
+where `NAMESPACE_DNS = 6ba7b810-9dad-11d1-80b4-00c04fd430c8`.   
+
+CID: When VID is available, the generated 16-byte VID UUID is used as the namespace:     
+`CID = UUIDv5(VID_UUID, CID_String)`
+
+### [UUIDv5 calculation](#UUIDv5-calculation):
+```
+SHA1(Namespace_UUID || UTF-8(Name))
+        ↓
+Take first 16 bytes
+        ↓
+Set UUID version = 5 and RFC 4122 variant
+        ↓
+16-byte UUID
+```   
+The resulting 16-byte VID and CID are stored directly as the payload of the UUID_VID and UUID_CID TLVs.
+If VID/CID is already provided in raw UUID or 32-character hexadecimal format, it is directly converted to 16 bytes without UUIDv5 calculation

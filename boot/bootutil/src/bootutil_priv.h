@@ -50,7 +50,41 @@ extern "C" {
 
 struct flash_area;
 
+#if defined(MCUBOOT_LOGICAL_SECTOR_SIZE) && MCUBOOT_LOGICAL_SECTOR_SIZE != 0
+/* Logical sector offsets are rounded with ALIGN_DOWN(), and the Zephyr
+ * flash_area_get_sector() used when verification is disabled masks with
+ * ~(size - 1).  Both are only correct for a power of two.  The runtime
+ * verification in boot_verify_logical_sectors() steps linearly and would
+ * happily accept, say, a 48K sector tiling a bank of 16K pages, which the
+ * masking would then round to an offset that is not a sector boundary at
+ * all.  Reject such sizes at build time instead.
+ */
+_Static_assert((MCUBOOT_LOGICAL_SECTOR_SIZE &
+                (MCUBOOT_LOGICAL_SECTOR_SIZE - 1)) == 0,
+               "MCUBOOT_LOGICAL_SECTOR_SIZE must be a power of two");
+#endif
+
+#if defined(MCUBOOT_VERIFY_LOGICAL_SECTORS) && \
+    (!defined(MCUBOOT_LOGICAL_SECTOR_SIZE) || MCUBOOT_LOGICAL_SECTOR_SIZE == 0)
+#error "MCUBOOT_VERIFY_LOGICAL_SECTORS requires a non-zero MCUBOOT_LOGICAL_SECTOR_SIZE"
+#endif
+
+/* Size of the buffer used to read the image in chunks while its hash is
+ * computed.  The number of flash reads over an image is
+ * ceil(image_size / BOOT_TMPBUF_SZ), so on flash that is not memory mapped
+ * (QSPI, SPI NOR, eMMC, ...), where every read is a bus transaction with a
+ * fixed cost, this size can dominate validation time.  Ports that are short
+ * on RAM may equally want to lower it.  The buffer is allocated by the
+ * callers of bootutil_img_validate(), so it cannot be sized by a port that
+ * uses the in-tree loaders.
+ */
+#ifdef MCUBOOT_BOOT_TMPBUF_SZ
+_Static_assert(MCUBOOT_BOOT_TMPBUF_SZ > 0,
+               "MCUBOOT_BOOT_TMPBUF_SZ must be greater than zero");
+#define BOOT_TMPBUF_SZ  MCUBOOT_BOOT_TMPBUF_SZ
+#else
 #define BOOT_TMPBUF_SZ  256
+#endif
 
 /** Number of image slots in flash; currently limited to two. */
 #if defined(MCUBOOT_SINGLE_APPLICATION_SLOT) || defined(MCUBOOT_SINGLE_APPLICATION_SLOT_RAM_LOAD)
@@ -221,7 +255,9 @@ struct boot_loader_state {
     struct {
         struct image_header hdr;
         const struct flash_area *area;
+#if !defined(MCUBOOT_LOGICAL_SECTOR_SIZE) || MCUBOOT_LOGICAL_SECTOR_SIZE == 0
         boot_sector_t *sectors;
+#endif
         uint32_t num_sectors;
 #if defined(MCUBOOT_SWAP_USING_OFFSET)
         uint16_t unprotected_tlv_size;
@@ -231,7 +267,9 @@ struct boot_loader_state {
 #if MCUBOOT_SWAP_USING_SCRATCH
     struct {
         const struct flash_area *area;
+#if !defined(MCUBOOT_LOGICAL_SECTOR_SIZE) || MCUBOOT_LOGICAL_SECTOR_SIZE == 0
         boot_sector_t *sectors;
+#endif
         uint32_t num_sectors;
     } scratch;
 #endif
@@ -401,6 +439,91 @@ static inline bool boot_u32_safe_add(uint32_t *dest, uint32_t a, uint32_t b)
 }
 
 /**
+ * Validate header size fields and that header + payload (+ protected TLVs)
+ * fit in the flash slot.  Mirrors boot_check_header_valid() sizing rules.
+ */
+static inline bool
+bootutil_image_hdr_sizes_valid(const struct image_header *hdr,
+                              const struct flash_area *fap,
+                              int image_index)
+{
+    uint32_t size;
+
+    if (hdr == NULL || fap == NULL) {
+        return false;
+    }
+
+#if !defined(MCUBOOT_DECOMPRESS_IMAGES)
+    (void)image_index;
+#endif
+
+    if (hdr->ih_hdr_size < IMAGE_HEADER_SIZE) {
+        return false;
+    }
+
+    if (!boot_u32_safe_add(&size, hdr->ih_img_size, hdr->ih_hdr_size)) {
+        return false;
+    }
+
+#if defined(MCUBOOT_DECOMPRESS_IMAGES)
+    if (!MUST_DECOMPRESS(fap, image_index, hdr)) {
+#else
+    if (1) {
+#endif
+        if (!boot_u32_safe_add(&size, size, hdr->ih_protect_tlv_size)) {
+            return false;
+        }
+    }
+
+    if (size >= flash_area_get_size(fap)) {
+        return false;
+    }
+
+    return true;
+}
+
+/**
+ * Validate BOOT_TLV_OFF (+ optional swap offset) and that the TLV info header
+ * lies within the flash slot.
+ */
+static inline bool
+bootutil_image_tlv_off_valid_set(uint32_t *tlv_off_out,
+                                 const struct image_header *hdr,
+                                 const struct flash_area *fap,
+                                 uint32_t start_off)
+{
+    uint32_t off_;
+    uint32_t end;
+
+    if (tlv_off_out == NULL || hdr == NULL || fap == NULL) {
+        return false;
+    }
+
+    if (hdr->ih_hdr_size < IMAGE_HEADER_SIZE) {
+        return false;
+    }
+
+    if (!boot_u32_safe_add(&off_, hdr->ih_hdr_size, hdr->ih_img_size)) {
+        return false;
+    }
+
+    if (!boot_u32_safe_add(&off_, off_, start_off)) {
+        return false;
+    }
+
+    if (!boot_u32_safe_add(&end, off_, sizeof(struct image_tlv_info))) {
+        return false;
+    }
+
+    if (end > flash_area_get_size(fap)) {
+        return false;
+    }
+
+    *tlv_off_out = off_;
+    return true;
+}
+
+/**
  * Safe (non-overflowing) uint16_t addition.  Returns true, and stores
  * the result in *dest if it can be done without overflow.  Otherwise,
  * returns false.
@@ -466,6 +589,7 @@ boot_img_slot_off(struct boot_loader_state *state, size_t slot)
     return flash_area_get_off(BOOT_IMG_AREA(state, slot));
 }
 
+#if !defined(MCUBOOT_LOGICAL_SECTOR_SIZE) || MCUBOOT_LOGICAL_SECTOR_SIZE == 0
 #ifndef MCUBOOT_USE_FLASH_AREA_GET_SECTORS
 
 static inline size_t
@@ -505,6 +629,32 @@ boot_img_sector_off(const struct boot_loader_state *state, size_t slot,
 }
 
 #endif  /* !defined(MCUBOOT_USE_FLASH_AREA_GET_SECTORS) */
+#else
+static inline size_t
+boot_img_sector_size(const struct boot_loader_state *state,
+                     size_t slot, size_t sector)
+{
+    (void)state;
+    (void)slot;
+    (void)sector;
+
+    return MCUBOOT_LOGICAL_SECTOR_SIZE;
+}
+
+/*
+ * Offset of the sector from the beginning of the image, NOT the flash
+ * device.
+ */
+static inline uint32_t
+boot_img_sector_off(const struct boot_loader_state *state, size_t slot,
+                    size_t sector)
+{
+    (void)state;
+    (void)slot;
+
+    return MCUBOOT_LOGICAL_SECTOR_SIZE * sector;
+}
+#endif
 
 #ifdef MCUBOOT_RAM_LOAD
 #   ifdef __BOOTSIM__
@@ -528,9 +678,26 @@ struct bootsim_ram_info *bootsim_get_ram_info(void);
 #       define IMAGE_RAM_BASE ((uintptr_t)0)
 #   endif
 
-#define LOAD_IMAGE_DATA(hdr, fap, start, output, size)       \
+#define LOAD_IMAGE_DATA_RAM(hdr, fap, start, output, size)                    \
     (memcpy((output),(void*)(IMAGE_RAM_BASE + (hdr)->ih_load_addr + (start)), \
     (size)), 0)
+
+#ifdef MCUBOOT_SERIAL
+void boot_init_image_data_in_ram(void);
+fih_ret boot_image_data_in_ram(void);
+void boot_set_image_data_in_nvm(void);
+
+#define LOAD_IMAGE_DATA_NVM(hdr, fap, start, output, size)       \
+    (flash_area_read((fap), (start), (output), (size)))
+
+#define LOAD_IMAGE_DATA(hdr, fap, start, output, size)                              \
+    FIH_NOT_EQ(boot_image_data_in_ram(), FIH_NEGATIVE_VALUE) ? \
+                   LOAD_IMAGE_DATA_RAM(hdr, fap, start, output, size) : \
+                   LOAD_IMAGE_DATA_NVM(hdr, fap, start, output, size)
+#else
+#define LOAD_IMAGE_DATA(hdr, fap, start, output, size) \
+        LOAD_IMAGE_DATA_RAM(hdr, fap, start, output, size)
+#endif /* MCUBOOT_SERIAL */
 
 int boot_load_image_to_sram(struct boot_loader_state *state);
 #else

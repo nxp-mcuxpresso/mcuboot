@@ -41,6 +41,7 @@ extern "C" {
 #define MGMT_ERR_ENOMEM         2
 #define MGMT_ERR_EINVAL         3
 #define MGMT_ERR_ENOENT         5
+#define MGMT_ERR_EBADSTATE      6
 #define MGMT_ERR_ENOTSUP        8
 #define MGMT_ERR_EBUSY		10
 
@@ -54,7 +55,7 @@ extern "C" {
 #define NMGR_ID_ECHO            0
 #define NMGR_ID_CONS_ECHO_CTRL  1
 #define NMGR_ID_RESET           5
- 
+#define NMGR_ID_MCUMGR_PARAMS   6
 /* NXP */
 #if defined(__IAR_SYSTEMS_ICC__)
 

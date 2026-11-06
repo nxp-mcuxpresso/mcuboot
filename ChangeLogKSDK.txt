@@ -1,10 +1,10 @@
 /**
 @page middleware_log Middleware Change Log
 @section mcuboot_opensource MCUBoot for MCUXpresso SDK
-  Current version is MCUBoot 2.3.0.
+  Current version is MCUBoot 2.5.0.
 
   - 2.0.0
-	- Changes to support booting an image with enabled HW encryption (Encrypted XIP)
+    - Changes to support booting an image with enabled HW encryption (Encrypted XIP)
     - Changed %zx to %x in printf's to make it compatible with internal formatting function
     - Used original version of hmac.c in TinyCrypt to make it compatible with IAR
 
@@ -15,5 +15,11 @@
     - no changes
 
   - 2.3.0
+    - adaptation of serial recovery for MCUXpresso SDK
+
+  - 2.4.0
+    - no changes
+
+  - 2.5.0
     - no changes for this version yet
 */

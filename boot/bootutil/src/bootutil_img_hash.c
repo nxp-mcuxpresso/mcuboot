@@ -68,9 +68,8 @@ bootutil_img_hash(struct boot_loader_state *state,
 #if defined(MCUBOOT_ENC_IMAGES)
     int image_index;
 #endif
-#if defined(MCUBOOT_SWAP_USING_OFFSET)
     uint32_t sector_off = 0;
-#endif
+    uint32_t end;
 
 #if (BOOT_IMAGE_NUMBER == 1) || !defined(MCUBOOT_ENC_IMAGES) || \
     defined(MCUBOOT_RAM_LOAD)
@@ -111,6 +110,30 @@ bootutil_img_hash(struct boot_loader_state *state,
     sector_off = boot_get_state_secondary_offset(state, fap);
 #endif
 
+    /* Hash is computed over image header and image itself, and over the
+     * protected TLVs when they are present. The sizes of all three come from
+     * the image header, which is not authenticated at this point, so add them
+     * up without overflowing and check that the resulting span lies within the
+     * area holding the image before any of it is read. The header check done
+     * before an image is validated leaves the protected TLVs out of the size
+     * it compares against the slot when the image is to be decompressed, and
+     * several callers reach this point without performing it at all.
+     */
+    hdr_size = hdr->ih_hdr_size;
+
+    if (!boot_u32_safe_add(&size, hdr->ih_img_size, hdr_size)) {
+        return -1;
+    }
+
+    tlv_off = size;
+
+    if (!boot_u32_safe_add(&size, size, hdr->ih_protect_tlv_size) ||
+        !boot_u32_safe_add(&end, size, sector_off) ||
+        end > flash_area_get_size(fap)) {
+        BOOT_LOG_DBG("bootutil_img_hash: image does not fit the flash area");
+        return -1;
+    }
+
     bootutil_sha_init(&sha_ctx);
 
     /* in some cases (split image) the hash is seeded with data from
@@ -118,14 +141,6 @@ bootutil_img_hash(struct boot_loader_state *state,
     if (seed && (seed_len > 0)) {
         bootutil_sha_update(&sha_ctx, seed, seed_len);
     }
-
-    /* Hash is computed over image header and image itself. */
-    size = hdr_size = hdr->ih_hdr_size;
-    size += hdr->ih_img_size;
-    tlv_off = size;
-
-    /* If protected TLVs are present they are also hashed. */
-    size += hdr->ih_protect_tlv_size;
 
 #ifdef MCUBOOT_HASH_STORAGE_DIRECTLY
     /* No chunk loading, storage is mapped to address space and can
@@ -139,56 +154,68 @@ bootutil_img_hash(struct boot_loader_state *state,
     bootutil_sha_update(&sha_ctx, (void *)(base + flash_area_get_off(fap)), size);
 #else /* MCUBOOT_HASH_STORAGE_DIRECTLY */
 #ifdef MCUBOOT_RAM_LOAD
-    bootutil_sha_update(&sha_ctx,
-                        (void*)(IMAGE_RAM_BASE + hdr->ih_load_addr),
-                        size);
-#else
-    for (off = 0; off < size; off += blk_sz) {
-        blk_sz = size - off;
-        if (blk_sz > tmp_buf_sz) {
-            blk_sz = tmp_buf_sz;
-        }
+#ifdef MCUBOOT_SERIAL
+    if (FIH_NOT_EQ(boot_image_data_in_ram(), FIH_NEGATIVE_VALUE)) {
+#endif
+        bootutil_sha_update(&sha_ctx,
+                            (void*)(IMAGE_RAM_BASE + hdr->ih_load_addr),
+                            size);
+#ifdef MCUBOOT_SERIAL
+    } else {
+#endif
+#endif
+#if !defined(MCUBOOT_RAM_LOAD) || defined(MCUBOOT_SERIAL)
+        for (off = 0; off < size; off += blk_sz) {
+            blk_sz = size - off;
+            if (blk_sz > tmp_buf_sz) {
+                blk_sz = tmp_buf_sz;
+            }
 #ifdef MCUBOOT_ENC_IMAGES
-        /* The only data that is encrypted in an image is the payload;
-         * both header and TLVs (when protected) are not.
-         */
-        if ((off < hdr_size) && ((off + blk_sz) > hdr_size)) {
-            /* read only the header */
-            blk_sz = hdr_size - off;
-        }
-        if ((off < tlv_off) && ((off + blk_sz) > tlv_off)) {
-            /* read only up to the end of the image payload */
-            blk_sz = tlv_off - off;
-        }
+            /* The only data that is encrypted in an image is the payload;
+             * both header and TLVs (when protected) are not.
+             */
+            if ((off < hdr_size) && ((off + blk_sz) > hdr_size)) {
+                /* read only the header */
+                blk_sz = hdr_size - off;
+            }
+            if ((off < tlv_off) && ((off + blk_sz) > tlv_off)) {
+                /* read only up to the end of the image payload */
+                blk_sz = tlv_off - off;
+            }
 #endif
 #if defined(MCUBOOT_SWAP_USING_OFFSET)
-        rc = flash_area_read(fap, off + sector_off, tmp_buf, blk_sz);
+            rc = flash_area_read(fap, off + sector_off, tmp_buf, blk_sz);
 #else
-        rc = flash_area_read(fap, off, tmp_buf, blk_sz);
+            rc = flash_area_read(fap, off, tmp_buf, blk_sz);
 #endif
-        if (rc) {
-            bootutil_sha_drop(&sha_ctx);
-            BOOT_LOG_DBG("bootutil_img_validate Error %d reading data chunk "
-                         "%p %" PRIu32 " %" PRIu32,
-                         rc, fap, off, blk_sz);
-            return rc;
-        }
-#ifdef MCUBOOT_ENC_IMAGES
-        if (MUST_DECRYPT(fap, image_index, hdr)) {
-            /* Only payload is encrypted (area between header and TLVs) */
-            int slot = flash_area_id_to_multi_image_slot(image_index,
-                            flash_area_get_id(fap));
-
-            if (off >= hdr_size && off < tlv_off) {
-                blk_off = (off - hdr_size) & 0xf;
-                boot_enc_decrypt(BOOT_CURR_ENC_SLOT(state, slot), off - hdr_size,
-                                 blk_sz, blk_off, tmp_buf);
+            if (rc) {
+                bootutil_sha_drop(&sha_ctx);
+                BOOT_LOG_DBG("bootutil_img_validate Error %d reading data chunk "
+                             "%p %" PRIu32 " %" PRIu32,
+                             rc, fap, off, blk_sz);
+                return rc;
             }
-        }
+#ifdef MCUBOOT_ENC_IMAGES
+            if (MUST_DECRYPT(fap, image_index, hdr)) {
+                /* Only payload is encrypted (area between header and TLVs) */
+                int slot = flash_area_id_to_multi_image_slot(image_index,
+                                flash_area_get_id(fap));
+
+                if (off >= hdr_size && off < tlv_off) {
+                    blk_off = (off - hdr_size) & 0xf;
+                    boot_enc_decrypt(BOOT_CURR_ENC_SLOT(state, slot), off - hdr_size,
+                                     blk_sz, blk_off, tmp_buf);
+                }
+            }
 #endif
-        bootutil_sha_update(&sha_ctx, tmp_buf, blk_sz);
+            bootutil_sha_update(&sha_ctx, tmp_buf, blk_sz);
+
+            MCUBOOT_WATCHDOG_FEED();
+        }
+#if defined(MCUBOOT_RAM_LOAD)
     }
-#endif /* MCUBOOT_RAM_LOAD */
+#endif
+#endif /* !defined(MCUBOOT_RAM_LOAD) || defined(MCUBOOT_SERIAL) */
 #endif /* MCUBOOT_HASH_STORAGE_DIRECTLY */
     bootutil_sha_finish(&sha_ctx, hash_result);
     bootutil_sha_drop(&sha_ctx);

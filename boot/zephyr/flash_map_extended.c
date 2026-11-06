@@ -21,67 +21,103 @@
 
 BOOT_LOG_MODULE_DECLARE(mcuboot);
 
-#if defined(CONFIG_STM32_MEMMAP)
-/* MEMORY MAPPED for XiP on external NOR flash takes the sspi-nor or ospi-nor or qspi-nor device */
-#define FLASH_DEVICE_ID SPI_FLASH_0_ID
-#if DT_NODE_HAS_STATUS(DT_INST(0, st_stm32_xspi_nor), okay)
-#define DT_DRV_COMPAT st_stm32_xspi_nor
-#define FLASH_DEVICE_NODE DT_INST(0, st_stm32_xspi_nor)
-#define FLASH_DEVICE_BASE DT_REG_ADDR_BY_IDX(DT_INST_PARENT(0), 1)
-#elif DT_NODE_HAS_STATUS(DT_INST(0, st_stm32_ospi_nor), okay)
-#define DT_DRV_COMPAT st_stm32_ospi_nor
-#define FLASH_DEVICE_NODE DT_INST(0, st_stm32_ospi_nor)
-#define FLASH_DEVICE_BASE DT_REG_ADDR_BY_IDX(DT_INST_PARENT(0), 1)
-#elif DT_NODE_HAS_STATUS(DT_INST(0, st_stm32_qspi_nor), okay)
-#define DT_DRV_COMPAT st_stm32_qspi_nor
-#define FLASH_DEVICE_NODE DT_INST(0, st_stm32_qspi_nor)
-#define FLASH_DEVICE_BASE DT_REG_ADDR_BY_IDX(DT_INST_PARENT(0), 1)
-#else
-#error "FLASH_DEVICE_NODE could not be determined"
+#if CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE != 0
+BUILD_ASSERT((CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE &
+              (CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE - 1)) == 0,
+             "CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE must be a power of two");
 #endif
 
-#elif (DT_NODE_HAS_COMPAT(DT_PARENT(DT_CHOSEN(zephyr_flash_controller)),       \
-			  nxp_imx_flexspi))
-#define FLASH_DEVICE_ID SPI_FLASH_0_ID
-#define FLASH_DEVICE_NODE DT_CHOSEN(zephyr_flash_controller)
-#define FLASH_DEVICE_BASE DT_REG_ADDR_BY_IDX(DT_PARENT(FLASH_DEVICE_NODE), 1)
+#define FLASH_PARTITION_ADDRESS(partition) (PARTITION_ADDRESS(partition) - PARTITION_OFFSET(partition))
 
-#elif (!defined(CONFIG_XTENSA) && DT_HAS_CHOSEN(zephyr_flash_controller))
-#define FLASH_DEVICE_ID SOC_FLASH_0_ID
-#define FLASH_DEVICE_BASE CONFIG_FLASH_BASE_ADDRESS
-#define FLASH_DEVICE_NODE DT_CHOSEN(zephyr_flash_controller)
-
-#elif (defined(CONFIG_XTENSA) && DT_NODE_EXISTS(DT_INST(0, jedec_spi_nor)))
-#define FLASH_DEVICE_ID SPI_FLASH_0_ID
-#define FLASH_DEVICE_BASE 0
-#define FLASH_DEVICE_NODE DT_INST(0, jedec_spi_nor)
-
-#elif defined(CONFIG_SOC_FAMILY_ESPRESSIF_ESP32)
-
-#define FLASH_DEVICE_ID SPI_FLASH_0_ID
-#define FLASH_DEVICE_BASE 0
-#define FLASH_DEVICE_NODE DT_CHOSEN(zephyr_flash_controller)
-
-#elif (defined(CONFIG_SOC_SERIES_NRF54H) && DT_HAS_CHOSEN(zephyr_flash))
-
-#define FLASH_DEVICE_ID SOC_FLASH_0_ID
-#define FLASH_DEVICE_BASE CONFIG_FLASH_BASE_ADDRESS
-#define FLASH_DEVICE_NODE DT_CHOSEN(zephyr_flash)
-
-#else
-#error "FLASH_DEVICE_ID could not be determined"
-#endif
-
-static const struct device *flash_dev = DEVICE_DT_GET(FLASH_DEVICE_NODE);
+#define FLASH_PARTITION_DEV_UNIQUE(n, m) (PARTITION_EXISTS(n) && \
+                                          !(DT_SAME_NODE(PARTITION_MTD(n), PARTITION_MTD(m))))
 
 int flash_device_base(uint8_t fd_id, uintptr_t *ret)
 {
-    if (fd_id != FLASH_DEVICE_ID) {
-        BOOT_LOG_ERR("invalid flash ID %d; expected %d",
-                     fd_id, FLASH_DEVICE_ID);
+    switch (fd_id)
+    {
+    case 0U:
+        *ret = FLASH_PARTITION_ADDRESS(slot0_partition);
+        break;
+#if FLASH_PARTITION_DEV_UNIQUE(slot1_partition, slot0_partition)
+    case 1U:
+        *ret = FLASH_PARTITION_ADDRESS(slot1_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot2_partition, slot1_partition)
+    case 2U:
+        *ret = FLASH_PARTITION_ADDRESS(slot2_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot3_partition, slot2_partition)
+    case 3U:
+        *ret = FLASH_PARTITION_ADDRESS(slot3_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot4_partition, slot3_partition)
+    case 4U:
+        *ret = FLASH_PARTITION_ADDRESS(slot4_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot5_partition, slot4_partition)
+    case 5U:
+        *ret = FLASH_PARTITION_ADDRESS(slot5_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot6_partition, slot5_partition)
+    case 6U:
+        *ret = FLASH_PARTITION_ADDRESS(slot6_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot7_partition, slot6_partition)
+    case 7U:
+        *ret = FLASH_PARTITION_ADDRESS(slot7_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot8_partition, slot7_partition)
+    case 8U:
+        *ret = FLASH_PARTITION_ADDRESS(slot8_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot9_partition, slot8_partition)
+    case 9U:
+        *ret = FLASH_PARTITION_ADDRESS(slot9_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot10_partition, slot9_partition)
+    case 10U:
+        *ret = FLASH_PARTITION_ADDRESS(slot10_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot11_partition, slot10_partition)
+    case 11U:
+        *ret = FLASH_PARTITION_ADDRESS(slot11_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot12_partition, slot11_partition)
+    case 12U:
+        *ret = FLASH_PARTITION_ADDRESS(slot12_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot13_partition, slot12_partition)
+    case 13U:
+        *ret = FLASH_PARTITION_ADDRESS(slot13_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot14_partition, slot13_partition)
+    case 14U:
+        *ret = FLASH_PARTITION_ADDRESS(slot14_partition);
+        break;
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot15_partition, slot14_partition)
+    case 15U:
+        *ret = FLASH_PARTITION_ADDRESS(slot15_partition);
+        break;
+#endif
+    default:
+        BOOT_LOG_ERR("invalid flash ID %d", fd_id);
         return -EINVAL;
     }
-    *ret = FLASH_DEVICE_BASE;
     return 0;
 }
 
@@ -158,31 +194,137 @@ int flash_area_id_from_direct_image(int image_id)
     case 6:
         return PARTITION_ID(slot5_partition);
 #endif
+#if PARTITION_EXISTS(slot6_partition)
+    case 7:
+        return PARTITION_ID(slot6_partition);
+#endif
+#if PARTITION_EXISTS(slot7_partition)
+    case 8:
+        return PARTITION_ID(slot7_partition);
+#endif
+#if PARTITION_EXISTS(slot8_partition)
+    case 9:
+        return PARTITION_ID(slot8_partition);
+#endif
+#if PARTITION_EXISTS(slot9_partition)
+    case 10:
+        return PARTITION_ID(slot9_partition);
+#endif
+#if PARTITION_EXISTS(slot10_partition)
+    case 11:
+        return PARTITION_ID(slot10_partition);
+#endif
+#if PARTITION_EXISTS(slot11_partition)
+    case 12:
+        return PARTITION_ID(slot11_partition);
+#endif
+#if PARTITION_EXISTS(slot12_partition)
+    case 13:
+        return PARTITION_ID(slot12_partition);
+#endif
+#if PARTITION_EXISTS(slot13_partition)
+    case 14:
+        return PARTITION_ID(slot13_partition);
+#endif
+#if PARTITION_EXISTS(slot14_partition)
+    case 15:
+        return PARTITION_ID(slot14_partition);
+#endif
+#if PARTITION_EXISTS(slot15_partition)
+    case 16:
+        return PARTITION_ID(slot15_partition);
+#endif
     }
     return -EINVAL;
 }
 #endif
 
-int flash_area_sector_from_off(off_t off, struct flash_sector *sector)
-{
-    int rc;
-    struct flash_pages_info page;
-
-    rc = flash_get_page_info_by_offs(flash_dev, off, &page);
-    if (rc) {
-        return rc;
-    }
-
-    sector->fs_off = page.start_offset;
-    sector->fs_size = page.size;
-
-    return rc;
-}
-
 uint8_t flash_area_get_device_id(const struct flash_area *fa)
 {
-    (void)fa;
-    return FLASH_DEVICE_ID;
+    const struct device *dev = flash_area_get_device(fa);
+
+    if (dev == PARTITION_DEVICE(slot0_partition)) {
+        return 0U;
+    }
+#if FLASH_PARTITION_DEV_UNIQUE(slot1_partition, slot0_partition)
+    if (dev == PARTITION_DEVICE(slot1_partition)) {
+        return 1U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot2_partition, slot1_partition)
+    if (dev == PARTITION_DEVICE(slot2_partition)) {
+        return 2U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot3_partition, slot2_partition)
+    if (dev == PARTITION_DEVICE(slot3_partition)) {
+        return 3U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot4_partition, slot3_partition)
+    if (dev == PARTITION_DEVICE(slot4_partition)) {
+        return 4U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot5_partition, slot4_partition)
+    if (dev == PARTITION_DEVICE(slot5_partition)) {
+        return 5U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot6_partition, slot5_partition)
+    if (dev == PARTITION_DEVICE(slot6_partition)) {
+        return 6U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot7_partition, slot6_partition)
+    if (dev == PARTITION_DEVICE(slot7_partition)) {
+        return 7U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot8_partition, slot7_partition)
+    if (dev == PARTITION_DEVICE(slot8_partition)) {
+        return 8U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot9_partition, slot8_partition)
+    if (dev == PARTITION_DEVICE(slot9_partition)) {
+        return 9U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot10_partition, slot9_partition)
+    if (dev == PARTITION_DEVICE(slot10_partition)) {
+        return 10U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot11_partition, slot10_partition)
+    if (dev == PARTITION_DEVICE(slot11_partition)) {
+        return 11U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot12_partition, slot11_partition)
+    if (dev == PARTITION_DEVICE(slot12_partition)) {
+        return 12U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot13_partition, slot12_partition)
+    if (dev == PARTITION_DEVICE(slot13_partition)) {
+        return 13U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot14_partition, slot13_partition)
+    if (dev == PARTITION_DEVICE(slot14_partition)) {
+        return 14U;
+    }
+#endif
+#if FLASH_PARTITION_DEV_UNIQUE(slot15_partition, slot14_partition)
+    if (dev == PARTITION_DEVICE(slot15_partition)) {
+        return 15U;
+    }
+#endif
+
+    __ASSERT(0, "invalid flash area device");
+
+    return 0U;
 }
 
 #define ERASED_VAL 0xff
@@ -192,13 +334,14 @@ __weak uint8_t flash_area_erased_val(const struct flash_area *fap)
     return ERASED_VAL;
 }
 
+#if (CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE == 0 || defined(CONFIG_MCUBOOT_VERIFY_LOGICAL_SECTORS))
 int flash_area_get_sector(const struct flash_area *fap, off_t off,
                           struct flash_sector *fsp)
 {
     struct flash_pages_info fpi;
     int rc;
 
-    if (off < 0 || (size_t) off >= fap->fa_size) {
+    if (off < 0 || (size_t)off >= fap->fa_size) {
         return -ERANGE;
     }
 
@@ -212,3 +355,19 @@ int flash_area_get_sector(const struct flash_area *fap, off_t off,
 
     return rc;
 }
+#else
+int flash_area_get_sector(const struct flash_area *fap, off_t off,
+                          struct flash_sector *fsp)
+{
+    if (off < 0 || (size_t)off >= flash_area_get_size(fap)) {
+        BOOT_LOG_ERR("flash_area_get_sector: off %ld out of area %p",
+                     (long)off, fap);
+        return -ERANGE;
+    }
+
+    fsp->fs_off = off & ~(CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE - 1);
+    fsp->fs_size = CONFIG_MCUBOOT_LOGICAL_SECTOR_SIZE;
+
+    return 0;
+}
+#endif
