@@ -2,33 +2,50 @@
   "SPDXID": "SPDXRef-DOCUMENT",
   "spdxVersion": "SPDX-2.3",
   "creationInfo": {
-    "created": "2026-01-30T02:40:02Z",
+    "created": "2026-11-10T02:28:09Z",
     "creators": [
       "Organization: NXP"
     ],
-    "licenseListVersion": "3.26"
+    "licenseListVersion": "3.28"
   },
-  "name": "mcuboot-v26.03.00-pvw1",
+  "name": "mcuboot-v26.12.00",
   "dataLicense": "CC0-1.0",
-  "hasExtractedLicensingInfos": [
-    {
-      "name": "Basic Proprietary Commercial License",
-      "licenseId": "LicenseRef-3eca8fb9-fca4-4b49-b4bd-189ba8efd691",
-      "extractedText": "NONE"
-    }
-  ],
-  "documentNamespace": "https://nxp.com/spdx/4f3ad4a5-de56-4ed0-9545-1943dff99f44",
+  "documentNamespace": "https://nxp.com/spdx/9d1b85bd-01cd-48a9-8c23-25baecf57cfb",
   "packages": [
     {
-      "SPDXID": "SPDXRef-package-4f3ad4a5-de56-4ed0-9545-1943dff99f44",
+      "SPDXID": "SPDXRef-package-9d1b85bd-01cd-48a9-8c23-25baecf57cfb",
       "name": "mcuboot",
-      "versionInfo": "v26.03.00-pvw1",
+      "versionInfo": "v26.12.00",
       "licenseConcluded": "(Apache-2.0)",
       "licenseDeclared": "(Apache-2.0)",
-      "downloadLocation": "NOASSERTION",
+      "downloadLocation": "https://github.com/nxp-mcuxpresso/mcuboot",
       "originator": "Organization: NXP",
       "supplier": "NOASSERTION",
       "externalRefs": [],
+      "filesAnalyzed": false
+    },
+    {
+      "SPDXID": "SPDXRef-package-b7e2f518-6538-4ec5-bfbb-88630d8c9c3a",
+      "name": "imgtool",
+      "versionInfo": "2.4.0",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "homepage": "http://github.com/JuulLabs-OSS/mcuboot",
+      "downloadLocation": "NOASSERTION",
+      "originator": "Organization: pypi",
+      "supplier": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "384f020c-ccb4-4bc5-9e30-09632d455a16",
+          "referenceType": "BlackDuck-ComponentOrigin"
+        },
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:pypi/imgtool@2.4.0",
+          "referenceType": "purl"
+        }
+      ],
       "filesAnalyzed": false
     },
     {
@@ -36,36 +53,85 @@
       "name": "intel/tinycrypt",
       "versionInfo": "v0.2.8",
       "licenseConcluded": "BSD-3-Clause",
-      "licenseDeclared": "LicenseRef-3eca8fb9-fca4-4b49-b4bd-189ba8efd691",
+      "licenseDeclared": "(BSD-2-Clause AND BSD-3-Clause)",
       "downloadLocation": "https://github.com/mcu-tools/mcuboot/tree/main/ext/tinycrypt",
-      "originator": "Organization: intel/tinycrypt",
+      "originator": "Organization: unknown",
       "supplier": "NOASSERTION",
       "externalRefs": [],
       "filesAnalyzed": false
     },
     {
-      "SPDXID": "SPDXRef-package-2ee06cd2-1886-441f-9c9d-829dc8a37bd5",
+      "SPDXID": "SPDXRef-package-db44d51f-015e-471b-afc8-652ddc77e8b6",
       "name": "mcu-tools/mcuboot",
-      "versionInfo": "v2.3.0",
+      "versionInfo": "v2.4.0",
       "licenseConcluded": "Apache-2.0",
       "licenseDeclared": "Apache-2.0",
+      "homepage": "https://mcuboot.com/",
       "downloadLocation": "NOASSERTION",
       "originator": "Organization: mcu-tools",
       "supplier": "NOASSERTION",
       "externalRefs": [
         {
-          "referenceCategory": "OTHER",
-          "referenceLocator": "0e4e621e-47ea-4963-9275-e757fec84033",
-          "referenceType": "BlackDuck-ComponentOrigin"
-        },
-        {
           "referenceCategory": "SECURITY",
-          "referenceLocator": "cpe:2.3:a:mcu-tools:mcuboot:2.3.0:*:*:*:*:*:*:*",
+          "referenceLocator": "cpe:2.3:a:mcu-tools:mcuboot:2.4.0:*:*:*:*:*:*:*",
           "referenceType": "cpe23Type"
         },
         {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "f7e29d2b-a0e5-42b0-bd4e-49e8dfc76cd4",
+          "referenceType": "BlackDuck-ComponentOrigin"
+        },
+        {
           "referenceCategory": "PACKAGE-MANAGER",
-          "referenceLocator": "pkg:github/mcu-tools/mcuboot@v2.3.0",
+          "referenceLocator": "pkg:github/mcu-tools/mcuboot@v2.4.0",
+          "referenceType": "purl"
+        }
+      ],
+      "filesAnalyzed": false
+    },
+    {
+      "SPDXID": "SPDXRef-package-690adc60-f8d4-4e58-b0eb-0bbfc0d61ee5",
+      "name": "nxp-mcuxpresso/mcuboot",
+      "versionInfo": "MCUX_2.14.0",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "homepage": "https://github.com/nxp-mcuxpresso/mcuboot",
+      "downloadLocation": "NOASSERTION",
+      "originator": "Organization: nxp-mcuxpresso",
+      "supplier": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "42c5d243-ef11-4acc-a037-b11352eee63b",
+          "referenceType": "BlackDuck-ComponentOrigin"
+        },
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:github/nxp-mcuxpresso/mcuboot@MCUX_2.14.0",
+          "referenceType": "purl"
+        }
+      ],
+      "filesAnalyzed": false
+    },
+    {
+      "SPDXID": "SPDXRef-package-86f90109-aa73-49c3-aa26-0a6e2d0777aa",
+      "name": "nxp-mcuxpresso/mcuboot",
+      "versionInfo": "MCUX_2.16.100",
+      "licenseConcluded": "Apache-2.0",
+      "licenseDeclared": "Apache-2.0",
+      "homepage": "https://github.com/nxp-mcuxpresso/mcuboot",
+      "downloadLocation": "NOASSERTION",
+      "originator": "Organization: nxp-mcuxpresso",
+      "supplier": "NOASSERTION",
+      "externalRefs": [
+        {
+          "referenceCategory": "OTHER",
+          "referenceLocator": "c791de91-aa7e-45f6-9d73-b5e24ac79403",
+          "referenceType": "BlackDuck-ComponentOrigin"
+        },
+        {
+          "referenceCategory": "PACKAGE-MANAGER",
+          "referenceLocator": "pkg:github/nxp-mcuxpresso/mcuboot@MCUX_2.16.100",
           "referenceType": "purl"
         }
       ],
@@ -76,17 +142,32 @@
     {
       "spdxElementId": "SPDXRef-DOCUMENT",
       "relationshipType": "DESCRIBES",
-      "relatedSpdxElement": "SPDXRef-package-4f3ad4a5-de56-4ed0-9545-1943dff99f44"
+      "relatedSpdxElement": "SPDXRef-package-9d1b85bd-01cd-48a9-8c23-25baecf57cfb"
     },
     {
-      "spdxElementId": "SPDXRef-package-4f3ad4a5-de56-4ed0-9545-1943dff99f44",
+      "spdxElementId": "SPDXRef-package-9d1b85bd-01cd-48a9-8c23-25baecf57cfb",
       "relationshipType": "CONTAINS",
       "relatedSpdxElement": "SPDXRef-package-0cd07fc6-f927-460b-9d4d-b64d8ab5224f"
     },
     {
-      "spdxElementId": "SPDXRef-package-4f3ad4a5-de56-4ed0-9545-1943dff99f44",
+      "spdxElementId": "SPDXRef-package-9d1b85bd-01cd-48a9-8c23-25baecf57cfb",
       "relationshipType": "CONTAINS",
-      "relatedSpdxElement": "SPDXRef-package-2ee06cd2-1886-441f-9c9d-829dc8a37bd5"
+      "relatedSpdxElement": "SPDXRef-package-690adc60-f8d4-4e58-b0eb-0bbfc0d61ee5"
+    },
+    {
+      "spdxElementId": "SPDXRef-package-9d1b85bd-01cd-48a9-8c23-25baecf57cfb",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-package-86f90109-aa73-49c3-aa26-0a6e2d0777aa"
+    },
+    {
+      "spdxElementId": "SPDXRef-package-9d1b85bd-01cd-48a9-8c23-25baecf57cfb",
+      "relationshipType": "DYNAMIC_LINK",
+      "relatedSpdxElement": "SPDXRef-package-b7e2f518-6538-4ec5-bfbb-88630d8c9c3a"
+    },
+    {
+      "spdxElementId": "SPDXRef-package-9d1b85bd-01cd-48a9-8c23-25baecf57cfb",
+      "relationshipType": "CONTAINS",
+      "relatedSpdxElement": "SPDXRef-package-db44d51f-015e-471b-afc8-652ddc77e8b6"
     }
   ]
 }
