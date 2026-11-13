@@ -10,7 +10,7 @@ blobs:
     version: 1.0
     license-path: ../COPYING-BSD-3
     fetcher: git
-    url: https://github.com/nxp-mcuxpresso/mcuxsdk-mcuboot-blobs
+    url: https://github.com/nxp-mcuxpresso/mcuxsdk-mcuboot-binaries
     repo-path: ext/tinycrypt/tests/pseudo-random-data.bin
     revision: 7fa04014ed90545b8df36dc28c6b2d61964e1b1a
     description: mcuboot_opensource prebuilt pseudo-random-data.bin
