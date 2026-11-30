@@ -155,7 +155,7 @@ int sbl_boot_main(void)
     int rc = -1;
     struct boot_rsp rsp;
     
-    perf_log_init();
+    PERF_LOG_INIT();
 
 #ifdef CONFIG_BOOT_USE_PSA_CRYPTO
     psa_status_t psa_status;
